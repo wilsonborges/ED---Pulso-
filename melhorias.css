@@ -13,5 +13,5 @@ html[data-theme="light"] dialog select{background:#fff;color:#203640}
 .update-banner button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;font:700 14px "DM Sans",system-ui,sans-serif}
 .update-banner button.primary{background:#ff6b5e;border-color:#ff6b5e}
 :focus-visible{outline:3px solid #ffb199;outline-offset:2px}
-.dialog-actions button,.timeline-footer button,.add-intervention,#settingsClose,#closeDialog,.topbar-right button,.evolution-actions button{min-height:44px;min-width:44px}
+.dialog-actions button,.timeline-footer button,.add-intervention,#settingsClose,#closeDialog,.topbar-right button,.evolution-actions button,#deathBtn{min-height:44px;min-width:44px}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition-duration:.01ms!important}}

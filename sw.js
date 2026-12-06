@@ -1,5 +1,5 @@
 /* ED - PULSO — service worker (offline). Aumente CACHE_VERSION a cada publicação. */
-const CACHE_VERSION = 'pulso-v3';
+const CACHE_VERSION = 'pulso-v4';
 const SHELL = [
   './', './index.html', './styles.css', './clinical-form.css', './adrenaline-alert.css',
   './undo-toast.css', './melhorias.css', './session-extras.js', './melhorias.js', './register-sw.js',
