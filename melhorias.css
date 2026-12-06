@@ -28,3 +28,5 @@ html[data-theme="light"] .metronome-bar button{background:#f1f5f6;color:#203640;
 html[data-theme="light"] .metronome-bar button.on{background:#e3f5ef;border-color:#6bbfa9;color:#14423a}
 html[data-theme="light"] .metronome-bpm{color:#526b75}
 html[data-theme="light"] .metronome-bpm select{background:#fff;color:#203640;border-color:#c6d2d7}
+.metronome-status{margin:8px 0 0;font:500 12px/1.4 "DM Sans",system-ui,sans-serif;color:#aabec3;min-height:1em}
+html[data-theme="light"] .metronome-status{color:#526b75}
