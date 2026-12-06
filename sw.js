@@ -1,14 +1,20 @@
 /* ED - PULSO — service worker (offline). Aumente CACHE_VERSION a cada publicação. */
-const CACHE_VERSION = 'pulso-v2';
+const CACHE_VERSION = 'pulso-v3';
 const SHELL = [
-  './', './index.html', './styles.css', './clinical-form.css', './adrenaline-alert.css', './undo-toast.css', './session-extras.js', './register-sw.js',
+  './', './index.html', './styles.css', './clinical-form.css', './adrenaline-alert.css',
+  './undo-toast.css', './melhorias.css', './session-extras.js', './melhorias.js', './register-sw.js',
   './script.js', './evolution.js', './manifest.webmanifest',
   './icons/pulso-coral-v2-180.png', './icons/pulso-coral-v2-192.png',
   './icons/pulso-coral-v2-512.png', './icons/pulso-coral-v2-1024.png'
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // Sem skipWaiting automático: a versão nova só assume quando o usuário tocar em "Atualizar".
+  event.waitUntil(caches.open(CACHE_VERSION).then((c) => c.addAll(SHELL)));
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -26,27 +32,18 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin && !isFont) return;
 
   if (req.mode === 'navigate') {
-    // Páginas: rede primeiro, cache se estiver offline.
-    event.respondWith(
-      fetch(req).then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE_VERSION).then((c) => c.put('./index.html', copy));
-        return res;
-      }).catch(() => caches.match('./index.html'))
-    );
+    // Sempre a página guardada junto com os arquivos da mesma versão; rede só se faltar.
+    event.respondWith(caches.match('./index.html').then((c) => c || fetch(req)));
     return;
   }
-  // Demais arquivos e fontes: cache primeiro, atualiza em segundo plano.
+  // Arquivos do app e fontes: cópia guardada primeiro; busca na rede e guarda se ainda não existir.
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((cached) => {
-      const net = fetch(req).then((res) => {
-        if (res && (res.ok || res.type === 'opaque')) {
-          const copy = res.clone();
-          caches.open(CACHE_VERSION).then((c) => c.put(req, copy));
-        }
-        return res;
-      }).catch(() => cached);
-      return cached || net;
-    })
+    caches.match(req, { ignoreSearch: true }).then((cached) => cached || fetch(req).then((res) => {
+      if (res && (res.ok || res.type === 'opaque')) {
+        const copy = res.clone();
+        caches.open(CACHE_VERSION).then((c) => c.put(req, copy));
+      }
+      return res;
+    }))
   );
 });

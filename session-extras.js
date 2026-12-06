@@ -5,7 +5,7 @@
   const MAX_AGE_MS = 12 * 60 * 60 * 1000;
   const FIELDS = ['outcomeSelect', 'deathTimeInput', 'physicianInput', 'otherOutcomeText', 'evolutionText'];
   const CHECKS = ['noRceConfirmed', 'socialWorkerContact', 'careDevices', 'careBag', 'careId', 'careMorgue'];
-  const STATE_KEYS = ['elapsedMs', 'runningSince', 'cycleOffsetMs', 'events', 'started', 'lastReminderMinute', 'adrenalineAlertUntil', 'adrenalinePending', 'deathSeconds', 'deathTime', 'adrenalineDueAt', 'sessionEnded'];
+  const STATE_KEYS = ['elapsedMs', 'runningSince', 'cycleOffsetMs', 'events', 'started', 'lastReminderMinute', 'adrenalineAlertUntil', 'adrenalinePending', 'deathSeconds', 'deathTime', 'adrenalineDueAt', 'adrenalineDueMemo', 'sessionEnded'];
   let saving = false; // só salva depois de decidir retomar/descartar
 
   function store(fn) { try { return fn(); } catch { return undefined; } }
@@ -40,14 +40,18 @@
   const toastText = document.createElement('span');
   const undoBtn = document.createElement('button'); undoBtn.type = 'button'; undoBtn.textContent = 'DESFAZER';
   toast.append(toastText, undoBtn); document.body.append(toast);
-  let undoSnap = null, undoTimer = null;
+  let undoFn = null, undoTimer = null;
 
-  function hideToast() { toast.hidden = true; undoSnap = null; clearTimeout(undoTimer); }
+  function hideToast() { toast.hidden = true; undoFn = null; clearTimeout(undoTimer); }
+  function showUndo(text, fn, ms) {
+    undoFn = fn; toastText.textContent = text; toast.hidden = false;
+    clearTimeout(undoTimer); undoTimer = setTimeout(hideToast, ms || 8000);
+  }
+  window.pulsoShowUndo = showUndo;
   undoBtn.addEventListener('click', () => {
-    if (!undoSnap) return;
-    state.events = undoSnap.events; state.adrenalineDueAt = undoSnap.adrenalineDueAt;
-    state.adrenalinePending = undoSnap.adrenalinePending; state.adrenalineAlertUntil = undoSnap.adrenalineAlertUntil;
-    hideToast(); renderEvents(); draw(); save();
+    const fn = undoFn; hideToast();
+    if (fn) fn();
+    renderEvents(); draw(); save();
   });
 
   const originalAddEvent = addEvent;
@@ -56,8 +60,10 @@
     const count = state.events.length;
     originalAddEvent.apply(this, arguments);
     if (state.events.length > count && name !== 'Óbito') {
-      undoSnap = before; toastText.textContent = `${name} registrado`; toast.hidden = false;
-      clearTimeout(undoTimer); undoTimer = setTimeout(hideToast, 8000);
+      showUndo(`${name} registrado`, () => {
+        state.events = before.events; state.adrenalineDueAt = before.adrenalineDueAt;
+        state.adrenalinePending = before.adrenalinePending; state.adrenalineAlertUntil = before.adrenalineAlertUntil;
+      }, 8000);
     }
     save();
   };
