@@ -1,8 +1,8 @@
 /* ED - PULSO — service worker (offline). Aumente CACHE_VERSION a cada publicação. */
-const CACHE_VERSION = 'pulso-v8';
+const CACHE_VERSION = 'pulso-v9';
 const SHELL = [
   './', './index.html', './styles.css', './clinical-form.css', './adrenaline-alert.css',
-  './undo-toast.css', './melhorias.css', './session-extras.js', './melhorias.js', './register-sw.js',
+  './undo-toast.css', './melhorias.css', './session-extras.js', './melhorias.js', './metronomo.js', './register-sw.js',
   './script.js', './evolution.js', './manifest.webmanifest',
   './icons/pulso-coral-v2-180.png', './icons/pulso-coral-v2-192.png',
   './icons/pulso-coral-v2-512.png', './icons/pulso-coral-v2-1024.png'

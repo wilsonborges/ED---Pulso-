@@ -19,3 +19,12 @@ html[data-theme="light"] dialog select{background:#fff;color:#203640}
 .rce-button .drug-copy strong{white-space:normal!important}
 html[data-theme="light"] .rce-button{background:#e3f5ef!important;border-color:#6bbfa9!important;color:#14423a}
 html[data-theme="light"] .rce-button .drug-copy strong{color:#14423a}
+.metronome-bar{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.metronome-bar button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #4a5b62;background:#21343e;color:#e4eeee;font:700 13px "DM Sans",system-ui,sans-serif}
+.metronome-bar button.on{background:#17413c;border-color:#2f8f78;color:#eafff8}
+.metronome-bpm{display:flex;align-items:center;gap:8px;font:700 12px "DM Sans",system-ui,sans-serif;color:#aabec3}
+.metronome-bpm select{min-height:44px;border-radius:10px;border:1px solid #4a5b62;background:#0c1d27;color:#fff;padding:0 10px;font:700 13px "DM Sans",system-ui,sans-serif}
+html[data-theme="light"] .metronome-bar button{background:#f1f5f6;color:#203640;border-color:#c6d2d7}
+html[data-theme="light"] .metronome-bar button.on{background:#e3f5ef;border-color:#6bbfa9;color:#14423a}
+html[data-theme="light"] .metronome-bpm{color:#526b75}
+html[data-theme="light"] .metronome-bpm select{background:#fff;color:#203640;border-color:#c6d2d7}
