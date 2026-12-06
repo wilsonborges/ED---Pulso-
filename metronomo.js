@@ -3,10 +3,10 @@
 (function () {
   'use strict';
   const KEY = 'ed-pulso-metronome';
-  let prefs = { on: false, bpm: 110, music: false, musicStart: 0 };
+  let prefs = { on: false, bpm: 110, music: false };
   try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* sem armazenamento */ }
   if (![100, 103, 110, 115, 120].includes(Number(prefs.bpm))) prefs.bpm = 110;
-  prefs.bpm = Number(prefs.bpm); prefs.music = prefs.music === true; prefs.musicStart = Math.max(0, Number(prefs.musicStart) || 0);
+  prefs.bpm = Number(prefs.bpm); prefs.music = prefs.music === true;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* ignora */ } };
 
   const bar = document.createElement('div');
@@ -14,7 +14,6 @@
   bar.innerHTML = '<button type="button" id="metronomeBtn" aria-pressed="false"><span aria-hidden="true">♪</span> <span id="metronomeLabel"></span></button>' +
     '<button type="button" id="metronomeTest">Testar som</button>' +
     '<button type="button" id="musicPick" hidden>Escolher música do aparelho</button><input type="file" id="musicFile" accept="audio/*" hidden>' +
-    '<label class="metronome-bpm" id="musicStartLabel" hidden>Começar em <input id="musicStart" inputmode="numeric" maxlength="5" size="5" placeholder="00:00" aria-label="Começar a música em minutos e segundos"></label>' +
     '<label class="metronome-bpm">Ritmo <select id="metronomeBpm" aria-label="Batidas por minuto do metrônomo"><option value="100">100/min</option><option value="103">103/min — ritmo de Stayin\' Alive</option><option value="110">110/min</option><option value="115">115/min — ritmo de Baby Shark</option><option value="120">120/min</option><option value="music">Minha música (arquivo do aparelho)</option></select></label>';
   document.querySelector('.timer-actions').after(bar);
   const status = document.createElement('p');
@@ -91,7 +90,7 @@
     const c = getCtx(); if (!c) return;
     if (prefs.music) {
       if (!musicEl) { status.textContent = 'Escolha primeiro a música do aparelho.'; return; }
-      try { musicEl.currentTime = prefs.musicStart; } catch { /* carregando */ }
+      try { musicEl.currentTime = 0; } catch { /* carregando */ }
       musicEl.play().then(() => { status.textContent = 'Tocando a música por 6 segundos…'; setTimeout(() => { if (!shouldPlay()) pauseMusic(); status.textContent = 'Se você ouviu a música, o som está funcionando. Se não, aumente o volume de mídia e, no iPhone, desligue o modo silencioso.'; }, 6000); })
         .catch(() => { status.textContent = 'O navegador bloqueou a música. Toque em "Testar som" de novo.'; });
       return;
@@ -116,10 +115,7 @@
 
   /* ---------- Música do próprio aparelho (nenhuma gravação vem no app) ---------- */
   const pickBtn = document.getElementById('musicPick'), fileInput = document.getElementById('musicFile');
-  const startLabel = document.getElementById('musicStartLabel'), startInput = document.getElementById('musicStart');
   let musicEl = null, musicUrl = null, musicName = '', musicPlaying = false;
-  const fmt = sec => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
-  startInput.value = fmt(prefs.musicStart);
 
   function openDb() {
     return new Promise((resolve, reject) => {
@@ -143,7 +139,7 @@
     musicUrl = URL.createObjectURL(blob); musicName = name || 'música';
     musicEl = new Audio(musicUrl); musicEl.preload = 'auto';
     musicEl.setAttribute('playsinline', '');
-    musicEl.addEventListener('ended', () => { musicEl.currentTime = prefs.musicStart; if (shouldPlay()) musicEl.play().catch(() => {}); });
+    musicEl.addEventListener('ended', () => { musicEl.currentTime = 0; if (shouldPlay()) musicEl.play().catch(() => {}); });
     renderMusicUi();
   }
   function pauseMusic() { if (musicEl && !musicEl.paused) musicEl.pause(); musicPlaying = false; }
@@ -156,28 +152,23 @@
     if (!musicEl) return;
     if (shouldPlay()) {
       if (musicEl.paused) {
-        if (!musicPlaying) { try { musicEl.currentTime = prefs.musicStart; } catch { /* ainda carregando */ } }
+        if (!musicPlaying) { try { musicEl.currentTime = 0; } catch { /* ainda carregando */ } }
         musicPlaying = true;
         musicEl.play().catch(() => { status.textContent = 'O navegador bloqueou a música. Toque em "Testar som" ou em qualquer botão para liberar.'; });
       }
     } else if (musicPlaying || !musicEl.paused) { pauseMusic(); }
   }
   function renderMusicUi() {
-    pickBtn.hidden = !prefs.music; startLabel.hidden = !prefs.music;
+    pickBtn.hidden = !prefs.music;
     pickBtn.textContent = musicName ? `Música: ${musicName} (trocar)` : 'Escolher música do aparelho';
-    if (prefs.music && !musicEl) status.textContent = 'Escolha no seu aparelho o arquivo de áudio da música que você tem e defina em que minuto ela começa (a parte do ritmo certo).';
+    if (prefs.music && !musicEl) status.textContent = 'Escolha no seu aparelho o arquivo de áudio da música que você tem.';
   }
   pickBtn.addEventListener('click', () => fileInput.click());
   fileInput.addEventListener('change', () => {
     const f = fileInput.files && fileInput.files[0]; if (!f) return;
     loadMusic(f, f.name); storeFile(f, f.name);
-    status.textContent = `Música "${f.name}" carregada. Ela toca com o cronômetro rodando, fora da checagem de pulso, a partir do minuto definido. Use "Testar som".`;
+    status.textContent = `Música "${f.name}" carregada. Ela toca com o cronômetro rodando, fora da checagem de pulso, desde o início. Use "Testar som".`;
     if (prefs.on) unlockMusic();
-  });
-  startInput.addEventListener('change', () => {
-    const m = /^(\d{1,2}):([0-5]\d)$/.exec(startInput.value.trim());
-    if (!m) { startInput.value = fmt(prefs.musicStart); status.textContent = 'Use o formato mm:ss, por exemplo 00:45.'; return; }
-    prefs.musicStart = Number(m[1]) * 60 + Number(m[2]); save(); musicPlaying = false; status.textContent = `A música vai começar em ${fmt(prefs.musicStart)}.`;
   });
   readStoredFile().then(rec => { if (rec && rec.blob) loadMusic(rec.blob, rec.name); });
   renderMusicUi();
