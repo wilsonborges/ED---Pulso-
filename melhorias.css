@@ -30,3 +30,6 @@ html[data-theme="light"] .metronome-bpm{color:#526b75}
 html[data-theme="light"] .metronome-bpm select{background:#fff;color:#203640;border-color:#c6d2d7}
 .metronome-status{margin:8px 0 0;font:500 12px/1.4 "DM Sans",system-ui,sans-serif;color:#aabec3;min-height:1em}
 html[data-theme="light"] .metronome-status{color:#526b75}
+#musicPick{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.metronome-bpm input{min-height:44px;border-radius:10px;border:1px solid #4a5b62;background:#0c1d27;color:#fff;padding:0 10px;font:700 13px "DM Sans",system-ui,sans-serif;width:5.5em}
+html[data-theme="light"] .metronome-bpm input{background:#fff;color:#203640;border-color:#c6d2d7}
