@@ -1,5 +1,5 @@
 /* ED - PULSO — service worker (offline). Aumente CACHE_VERSION a cada publicação. */
-const CACHE_VERSION = 'pulso-v4';
+const CACHE_VERSION = 'pulso-v5';
 const SHELL = [
   './', './index.html', './styles.css', './clinical-form.css', './adrenaline-alert.css',
   './undo-toast.css', './melhorias.css', './session-extras.js', './melhorias.js', './register-sw.js',
@@ -10,7 +10,7 @@ const SHELL = [
 
 self.addEventListener('install', (event) => {
   // Sem skipWaiting automático: a versão nova só assume quando o usuário tocar em "Atualizar".
-  event.waitUntil(caches.open(CACHE_VERSION).then((c) => c.addAll(SHELL)));
+  event.waitUntil(caches.open(CACHE_VERSION).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))));
 });
 
 self.addEventListener('message', (event) => {
