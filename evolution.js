@@ -50,7 +50,7 @@
     for (const event of events) {
       const name = String(event?.name || '').trim().replace(/[.,;:!?]+$/, '').trim();
       const normalizedName = name.toLocaleLowerCase('pt-BR');
-      if (!name || normalizedName === 'óbito' || normalizedName === 'novo ciclo iniciado') continue;
+      if (!name || normalizedName === 'óbito' || normalizedName === 'novo ciclo iniciado' || event.kind === 'rhythm' || event.kind === 'rosc' || event.kind === 'procedure') continue;
       const key = `${event.kind || 'action'}:${normalizedName}`;
       if (!grouped.has(key)) grouped.set(key, { name, kind: event.kind || 'action', count: 0 });
       grouped.get(key).count += 1;
@@ -75,8 +75,36 @@
       }
     }
 
+    const procedures = new Map();
+    for (const event of events) {
+      if (event?.kind !== 'procedure') continue;
+      const name = String(event.name || '').trim().replace(/[.,;:!?]+$/, '').trim();
+      if (name) procedures.set(name, (procedures.get(name) || 0) + 1);
+    }
+    if (procedures.size) {
+      const list = [...procedures].map(([name, count]) => `${lowerInitial(name)}${count > 1 ? ` (${countWord(count, true)} vezes)` : ''}`);
+      narrative += ` Procedimentos registrados: ${conjunction(list)}.`;
+    }
+    const rhythms = [];
+    for (const event of events) {
+      if (event?.kind !== 'rhythm') continue;
+      const name = String(event.name || '').replace(/^ritmo:\s*/i, '').trim().replace(/[.,;:!?]+$/, '').trim();
+      if (name && rhythms.at(-1) !== name) rhythms.push(name);
+    }
+    if (rhythms.length) {
+      narrative += rhythms.length === 1
+        ? ` Ritmo identificado: ${lowerInitial(rhythms[0])}.`
+        : ` Ritmos identificados, em ordem cronológica: ${conjunction(rhythms.map(lowerInitial))}.`;
+    }
+    const roscEvents = events.filter(event => event?.kind === 'rosc');
+    roscEvents.forEach((event, index) => {
+      narrative += index === 0
+        ? ` Foi registrado retorno da circulação espontânea (RCE) aos ${formatDuration(event.seconds)} de PCR.`
+        : ` Foi registrado novo retorno da circulação espontânea (RCE) aos ${formatDuration(event.seconds)} de PCR.`;
+    });
+
     if (data.outcome === 'rce') {
-      narrative += ' Posteriormente, foi registrado retorno da circulação espontânea (RCE).';
+      if (!roscEvents.length) narrative += ' Posteriormente, foi registrado retorno da circulação espontânea (RCE).';
     } else if (data.outcome === 'death') {
       const physician = String(data.physicianName || '').trim().replace(/[.,;]+$/, '');
       const physicianName = physician.replace(/^(?:dr\.?|dra\.?|doutor|doutora|médico|médica)\s+/i, '').trim();

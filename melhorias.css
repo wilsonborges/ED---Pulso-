@@ -15,3 +15,7 @@ html[data-theme="light"] dialog select{background:#fff;color:#203640}
 :focus-visible{outline:3px solid #ffb199;outline-offset:2px}
 .dialog-actions button,.timeline-footer button,.add-intervention,#settingsClose,#closeDialog,.topbar-right button,.evolution-actions button,#deathBtn{min-height:44px;min-width:44px}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition-duration:.01ms!important}}
+.rce-button{grid-column:1/-1;border-color:#2f8f78!important;background:#17413c!important;color:#eafff8}
+.rce-button .drug-copy strong{white-space:normal!important}
+html[data-theme="light"] .rce-button{background:#e3f5ef!important;border-color:#6bbfa9!important;color:#14423a}
+html[data-theme="light"] .rce-button .drug-copy strong{color:#14423a}

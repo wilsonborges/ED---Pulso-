@@ -139,7 +139,8 @@
     const sec = parseMmSs($('lateEventTime').value);
     if (sec === null) { $('lateEventError').textContent = 'Use o formato mm:ss, por exemplo 04:30.'; return; }
     if (sec > nowSeconds()) { $('lateEventError').textContent = `O tempo não pode passar do tempo atual de PCR (${formatTime(nowSeconds())}).`; return; }
-    state.events.push({ name, kind: opt?.dataset.kind || 'action', seconds: sec, cycle: cycleAt(sec), late: true });
+    const kind = opt?.dataset.kind || 'action';
+    state.events.push({ name: doseName(name, kind), kind, seconds: sec, cycle: cycleAt(sec), late: true });
     sortEvents(); addDlg.close(); renderEvents(); draw();
   });
 
@@ -193,4 +194,53 @@
       }, 20000);
     }, 0);
   });
+
+  /* ================= Novas intervenções ================= */
+  const KIND_LABEL = { medication: 'Medicamento', procedure: 'Procedimento', rhythm: 'Ritmo', rosc: 'RCE', action: 'Intervenção' };
+  const KIND_ICON = { procedure: '⚙', rhythm: '〰', rosc: '❤' };
+
+  function doseName(name, kind) {
+    if (kind === 'medication' && /^amiodarona$/i.test(String(name).trim())) {
+      const n = state.events.filter(e => /^amiodarona\b/i.test(e.name)).length + 1;
+      return `Amiodarona (${n}ª dose)`;
+    }
+    return name;
+  }
+
+  const chainedAddEvent = addEvent;
+  addEvent = function (name, kind) {
+    const finalName = doseName(name, kind);
+    if (kind !== 'rosc') return chainedAddEvent.call(this, finalName, kind);
+    // RCE: registra, pausa o cronômetro e limpa o alerta de adrenalina (Desfazer devolve tudo).
+    const before = {
+      events: state.events.slice(), elapsedMs: state.elapsedMs, runningSince: state.runningSince,
+      adrenalineDueAt: state.adrenalineDueAt, adrenalineDueMemo: state.adrenalineDueMemo,
+      adrenalinePending: state.adrenalinePending, adrenalineAlertUntil: state.adrenalineAlertUntil
+    };
+    const count = state.events.length;
+    chainedAddEvent.call(this, finalName, kind);
+    if (state.events.length === count) return;
+    if (state.runningSince !== null) { state.elapsedMs = elapsedMs(); state.runningSince = null; releaseWakeLock(); }
+    state.adrenalineDueAt = null; state.adrenalineDueMemo = null; state.adrenalinePending = false; state.adrenalineAlertUntil = 0;
+    draw();
+    if (window.pulsoShowUndo) window.pulsoShowUndo('RCE registrado (cronômetro pausado)', () => {
+      Object.assign(state, before);
+      if (state.runningSince !== null) requestWakeLock();
+    }, 15000);
+  };
+
+  // Ícone e rótulo certos para os novos tipos na linha do tempo.
+  const renderWithKinds = renderEvents;
+  renderEvents = function () {
+    renderWithKinds.apply(this, arguments);
+    const rows = $('timelineBody').querySelectorAll('.event-row');
+    if (rows.length !== state.events.length) return;
+    rows.forEach((row, i) => {
+      const kind = state.events[i].kind;
+      if (KIND_ICON[kind]) row.querySelector('.event-indicator').textContent = KIND_ICON[kind];
+      const small = row.querySelector('small');
+      if (small && KIND_LABEL[kind] && kind !== 'action' && kind !== 'medication') small.textContent = small.textContent.replace('Intervenção', KIND_LABEL[kind]);
+    });
+  };
+  renderEvents();
 })();
